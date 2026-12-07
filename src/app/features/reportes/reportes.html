@@ -1,0 +1,358 @@
+<div class="space-y-6">
+  <!-- HEADER -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Reportes</h1>
+      <p class="text-gray-500">Análisis de ventas, productos y rendimiento</p>
+    </div>
+
+    <!-- FILTRO DE PERIODO -->
+    <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1">
+      @for (periodo of periodos; track periodo) {
+        <button
+          (click)="periodoActivo = periodo; actualizarDatos()"
+          [class]="
+            periodoActivo === periodo ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+          "
+          class="px-4 py-2 rounded-md text-sm font-medium transition"
+        >
+          {{ periodo }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- CARGANDO -->
+  @if (loading) {
+    <div class="bg-white rounded-xl border border-gray-100 p-8 text-center">
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-3"></div>
+      <p class="text-gray-500">Cargando reportes...</p>
+    </div>
+  }
+
+  <!-- ERROR -->
+  @if (error) {
+    <div
+      class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 flex items-center justify-between"
+    >
+      <span>{{ error }}</span>
+      <button (click)="cargarDatos()" class="font-medium underline">Reintentar</button>
+    </div>
+  }
+
+  @if (!loading && !error) {
+    <!-- KPI PRINCIPALES -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- VENTAS TOTALES -->
+      <div class="bg-white rounded-xl border border-gray-100 p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Ventas Totales</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1">
+              S/ {{ kpis.ventasTotales | number: '1.2-2' }}
+            </p>
+            <p
+              class="text-sm mt-2"
+              [class]="kpis.variacionVentas >= 0 ? 'text-green-600' : 'text-red-600'"
+            >
+              {{ kpis.variacionVentas >= 0 ? '↑' : '↓' }}
+              {{ kpis.variacionVentas | abs }}% vs periodo anterior
+            </p>
+          </div>
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-2xl">
+            💰
+          </div>
+        </div>
+      </div>
+
+      <!-- NUMERO DE VENTAS -->
+      <div class="bg-white rounded-xl border border-gray-100 p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">N.º de ventas</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1">
+              {{ kpis.numeroVentas }}
+            </p>
+            <p
+              class="text-sm mt-2"
+              [class]="kpis.variacionNumero >= 0 ? 'text-green-600' : 'text-red-600'"
+            >
+              {{ kpis.variacionNumero >= 0 ? '↑' : '↓' }}
+              {{ kpis.variacionNumero | abs }}% vs periodo anterior
+            </p>
+          </div>
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-2xl">
+            🧾
+          </div>
+        </div>
+      </div>
+
+      <!-- TICKET PROMEDIO -->
+      <div class="bg-white rounded-xl border border-gray-100 p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Ticket Promedio</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1">
+              S/ {{ kpis.ticketPromedio | number: '1.2-2' }}
+            </p>
+            <p class="text-xs mt-2 text-gray-500">Por transacción</p>
+          </div>
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-2xl">
+            🎫
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTOS VENDIDOS -->
+      <div class="bg-white rounded-xl border border-gray-100 p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Productos Vendidos</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1">
+              {{ kpis.productosVendidos }}
+            </p>
+            <p class="text-xs mt-2 text-gray-500">Unidades</p>
+          </div>
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-2xl">
+            📦
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAFICOS PRINCIPALES -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- VENTAS POR DIA -->
+      <div class="lg:col-span-2 bg-white rounded-xl border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h3 class="font-semibold text-gray-800">Ventas por día</h3>
+            <p class="text-xs text-gray-400 mt-1">
+              Distribución de ventas del periodo seleccionado
+            </p>
+          </div>
+          <span class="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded-full">
+            {{ periodoActivo }}
+          </span>
+        </div>
+
+        @if (ventasPorDia.length > 0) {
+          <div class="flex items-end gap-3 h-48">
+            @for (dia of ventasPorDia; track dia.dia) {
+              <div class="flex-1 flex flex-col items-center gap-2 min-w-0">
+                <div class="text-xs font-medium text-gray-600">
+                  {{ dia.total | number: '1.0-0' }}
+                </div>
+
+                <div
+                  class="w-full bg-blue-500 rounded-t-md transition-all hover:bg-blue-600"
+                  [style.height.%]="(dia.total / maxVentaDia) * 100"
+                  [style.min-height.px]="8"
+                  [title]="'S/ ' + dia.total"
+                ></div>
+
+                <div class="text-xs text-gray-500 truncate w-full text-center">
+                  {{ dia.dia }}
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="h-48 flex items-center justify-center text-gray-400 text-sm">
+            No hay información de ventas para este periodo
+          </div>
+        }
+      </div>
+
+      <!-- METODOS DE PAGO -->
+      <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <h3 class="font-semibold text-gray-800 mb-5">Métodos de pago</h3>
+
+        @if (metodosPago.length > 0) {
+          <div class="space-y-4">
+            @for (metodo of metodosPago; track metodo.nombre) {
+              <div>
+                <div class="flex items-center justify-between text-sm mb-1">
+                  <span class="text-gray-700">{{ metodo.nombre }}</span>
+                  <span class="font-medium text-gray-800"> {{ metodo.porcentaje }}% </span>
+                </div>
+
+                <div class="w-full bg-gray-100 rounded-full h-2.5">
+                  <div
+                    class="h-2.5 rounded-full transition-all"
+                    [class]="metodo.color"
+                    [style.width.%]="metodo.porcentaje"
+                  ></div>
+                </div>
+
+                <p class="text-xs text-gray-400 mt-1">S/ {{ metodo.monto | number: '1.2-2' }}</p>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="py-12 text-center text-gray-400 text-sm">No hay pagos registrados</div>
+        }
+      </div>
+    </div>
+
+    <!-- TABLAS INFERIORES -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- PRODUCTOS MAS VENDIDOS -->
+      <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-semibold text-gray-800">🏆 Productos más vendidos</h3>
+          <span class="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full"> Top 5 </span>
+        </div>
+
+        @if (topProductos.length > 0) {
+          <div class="space-y-3">
+            @for (producto of topProductos; track producto.nombre; let i = $index) {
+              <div class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
+                <div
+                  class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-600"
+                >
+                  {{ i + 1 }}
+                </div>
+
+                <div class="text-xl">
+                  {{ producto.emoji }}
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <p class="font-medium text-gray-800 text-sm truncate">
+                    {{ producto.nombre }}
+                  </p>
+                  <p class="text-xs text-gray-500">
+                    {{ producto.categoria }}
+                  </p>
+                </div>
+
+                <div class="text-right">
+                  <p class="font-semibold text-sm text-gray-800">{{ producto.cantidad }} und</p>
+                  <p class="text-xs text-gray-500">S/ {{ producto.total | number: '1.2-2' }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="py-12 text-center text-gray-400 text-sm">
+            No hay productos vendidos en este periodo
+          </div>
+        }
+      </div>
+
+      <!-- VENTAS POR CATEGORIA -->
+      <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-semibold text-gray-800">📊 Ventas por categoría</h3>
+        </div>
+
+        @if (ventasPorCategoria.length > 0) {
+          <div class="space-y-4">
+            @for (cat of ventasPorCategoria; track cat.nombre) {
+              <div class="flex items-center gap-3">
+                <div class="w-2 h-10 rounded-full" [class]="cat.color"></div>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between mb-1 gap-2">
+                    <span class="text-sm font-medium text-gray-800 truncate">
+                      {{ cat.nombre }}
+                    </span>
+                    <span class="text-sm text-gray-600 whitespace-nowrap">
+                      S/ {{ cat.total | number: '1.2-2' }}
+                    </span>
+                  </div>
+
+                  <div class="w-full bg-gray-100 rounded-full h-2">
+                    <div
+                      class="h-2 rounded-full transition-all"
+                      [class]="cat.color"
+                      [style.width.%]="cat.porcentaje"
+                    ></div>
+                  </div>
+
+                  <p class="text-xs text-gray-400 mt-1">{{ cat.porcentaje }}%</p>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="py-12 text-center text-gray-400 text-sm">No hay ventas por categoría</div>
+        }
+      </div>
+    </div>
+
+    <!-- HISTORIAL DE VENTAS -->
+    <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-gray-800">📋 Historial de ventas recientes</h3>
+          <p class="text-xs text-gray-400 mt-1">Últimas transacciones del periodo seleccionado</p>
+        </div>
+
+        <button
+          (click)="exportarHistorial()"
+          [disabled]="historialVentas.length === 0"
+          class="text-sm text-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
+        >
+          Exportar
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 border-b border-gray-100">
+            <tr class="text-left text-gray-500">
+              <th class="px-6 py-3 font-medium">N.º Venta</th>
+              <th class="px-6 py-3 font-medium">Fecha / Hora</th>
+              <th class="px-6 py-3 font-medium">Cliente</th>
+              <th class="px-6 py-3 font-medium">Método de pago</th>
+              <th class="px-6 py-3 font-medium">Items</th>
+              <th class="px-6 py-3 font-medium text-right">Total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (venta of historialVentas; track venta.id) {
+              <tr class="border-b border-gray-50 hover:bg-gray-50 transition">
+                <td class="px-6 py-3 font-medium text-gray-800">
+                  {{ venta.id }}
+                </td>
+
+                <td class="px-6 py-3 text-gray-600 whitespace-nowrap">
+                  {{ venta.fecha }}
+                </td>
+
+                <td class="px-6 py-3 text-gray-600">
+                  {{ venta.cliente }}
+                </td>
+
+                <td class="px-6 py-3">
+                  <span class="bg-gray-100 text-gray-700 text-xs px-2.5 py-1 rounded-full">
+                    {{ venta.metodo }}
+                  </span>
+                </td>
+
+                <td class="px-6 py-3 text-gray-600">
+                  {{ venta.items }}
+                </td>
+
+                <td class="px-6 py-3 text-right font-semibold text-gray-800 whitespace-nowrap">
+                  S/ {{ venta.total | number: '1.2-2' }}
+                </td>
+              </tr>
+            }
+
+            @if (historialVentas.length === 0) {
+              <tr>
+                <td colspan="6" class="px-6 py-12 text-center text-gray-400">
+                  No hay ventas registradas para este periodo
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

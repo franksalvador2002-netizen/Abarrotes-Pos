@@ -1,0 +1,568 @@
+<div class="space-y-6">
+  <!-- Encabezado -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800">Categorías</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Administra las categorías de los productos de tu tienda.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="abrirNuevo()"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-medium transition shadow-sm"
+    >
+      + Nueva categoría
+    </button>
+  </div>
+
+  <!-- Mensaje de error de carga -->
+  @if (error && !mostrarModal) {
+    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+      {{ error }}
+      <button type="button" (click)="cargarCategorias()" class="ml-3 font-semibold underline">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Indicadores -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm text-slate-500">Total de categorías</p>
+          <p class="text-3xl font-bold text-slate-800 mt-2">
+            {{ categorias.length }}
+          </p>
+        </div>
+        <div
+          class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl"
+        >
+          🏷️
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm text-slate-500">Categorías activas</p>
+          <p class="text-3xl font-bold text-green-600 mt-2">
+            {{ totalActivas }}
+          </p>
+        </div>
+        <div
+          class="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center text-2xl"
+        >
+          ✓
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm text-slate-500">Categorías inactivas</p>
+          <p class="text-3xl font-bold text-slate-500 mt-2">
+            {{ totalInactivas }}
+          </p>
+        </div>
+        <div
+          class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center text-2xl"
+        >
+          ⏸
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Listado de categorías -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div
+      class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+    >
+      <div>
+        <h2 class="text-lg font-semibold text-slate-800">Listado de categorías</h2>
+        <p class="text-sm text-slate-500 mt-1">{{ categoriasFiltradas.length }} resultado(s)</p>
+      </div>
+
+      <div class="relative w-full sm:w-80">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"> 🔍 </span>
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          placeholder="Buscar categoría..."
+          class="w-full border border-slate-300 rounded-lg pl-10 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+        />
+      </div>
+    </div>
+
+    <!-- Cargando -->
+    @if (loading) {
+      <div class="p-12 flex flex-col items-center justify-center">
+        <div
+          class="w-9 h-9 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"
+        ></div>
+        <p class="text-slate-500 mt-4 text-sm">Cargando categorías...</p>
+      </div>
+    }
+
+    <!-- Tabla -->
+    @if (!loading) {
+      @if (categoriasFiltradas.length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+              <tr>
+                <th class="px-6 py-4 font-semibold">Categoría</th>
+                <th class="px-6 py-4 font-semibold">Descripción</th>
+                <th class="px-6 py-4 font-semibold">Fecha de registro</th>
+                <th class="px-6 py-4 font-semibold text-center">Estado</th>
+                <th class="px-6 py-4 font-semibold text-center">Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-100">
+              @for (categoria of categoriasFiltradas; track categoria.id) {
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="px-6 py-4">
+                    <span class="font-semibold text-slate-800">
+                      {{ categoria.nombre }}
+                    </span>
+                  </td>
+
+                  <td class="px-6 py-4 text-slate-600">
+                    {{ categoria.descripcion || 'Sin descripción' }}
+                  </td>
+
+                  <td class="px-6 py-4 text-slate-500">
+                    {{ categoria.createAt ? (categoria.createAt | date: 'dd/MM/yyyy') : '—' }}
+                  </td>
+
+                  <td class="px-6 py-4 text-center">
+                    @if (categoria.activo) {
+                      <span
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>
+                        Activa
+                      </span>
+                    } @else {
+                      <span
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        Inactiva
+                      </span>
+                    }
+                  </td>
+
+                  <td class="px-6 py-4">
+                    <div class="flex justify-center items-center gap-4">
+                      <button
+                        type="button"
+                        (click)="editar(categoria)"
+                        class="text-blue-600 hover:text-blue-800 font-semibold transition"
+                      >
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="abrirConfirmacionEstado(categoria)"
+                        [class]="
+                          categoria.activo
+                            ? 'text-red-600 hover:text-red-800'
+                            : 'text-green-600 hover:text-green-800'
+                        "
+                        class="font-semibold transition"
+                      >
+                        {{ categoria.activo ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="p-12 text-center">
+          <div
+            class="w-16 h-16 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-3xl"
+          >
+            🏷️
+          </div>
+
+          <h3 class="text-lg font-semibold text-slate-700 mt-4">No se encontraron categorías</h3>
+
+          <p class="text-sm text-slate-500 mt-1">
+            @if (busqueda) {
+              Prueba con otro término de búsqueda.
+            } @else {
+              Registra tu primera categoría para comenzar.
+            }
+          </p>
+
+          @if (!busqueda) {
+            <button
+              type="button"
+              (click)="abrirNuevo()"
+              class="mt-4 text-blue-600 hover:text-blue-800 font-semibold"
+            >
+              + Crear categoría
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<!-- ====================================== -->
+<!-- MODAL CREAR / EDITAR CATEGORÍA         -->
+<!-- ====================================== -->
+
+@if (mostrarModal) {
+  <div
+    class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+    (click)="cerrarModal()"
+  >
+    <div
+      class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-[modalEntrada_0.2s_ease-out]"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Cabecera -->
+      <div class="flex justify-between items-center p-6 border-b border-slate-200">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">
+            {{ categoriaEditando ? 'Editar categoría' : 'Nueva categoría' }}
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">Completa la información de la categoría.</p>
+        </div>
+
+        <button
+          type="button"
+          (click)="cerrarModal()"
+          [disabled]="guardando"
+          class="w-9 h-9 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 text-2xl transition disabled:opacity-50"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Formulario -->
+      <form (ngSubmit)="guardar()" class="p-6 space-y-5">
+        @if (error) {
+          <div
+            class="flex gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm"
+          >
+            <span class="font-bold">!</span>
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <!-- Nombre -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">
+            Nombre de la categoría
+            <span class="text-red-500">*</span>
+          </label>
+
+          <input
+            type="text"
+            name="nombre"
+            [(ngModel)]="nombre"
+            maxlength="80"
+            required
+            placeholder="Ej. Bebidas"
+            class="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+          />
+
+          <p class="text-xs text-slate-400 mt-1 text-right">{{ nombre.length }}/80 caracteres</p>
+        </div>
+
+        <!-- Descripción -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2"> Descripción </label>
+
+          <textarea
+            name="descripcion"
+            [(ngModel)]="descripcion"
+            maxlength="255"
+            rows="3"
+            placeholder="Describe brevemente esta categoría..."
+            class="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none transition"
+          ></textarea>
+
+          <p class="text-xs text-slate-400 mt-1 text-right">
+            {{ descripcion.length }}/255 caracteres
+          </p>
+        </div>
+
+        <!-- Estado al editar -->
+        @if (categoriaEditando) {
+          <div
+            class="flex items-center justify-between bg-slate-50 border border-slate-200 p-4 rounded-lg"
+          >
+            <div>
+              <p class="text-sm font-semibold text-slate-700">Estado de la categoría</p>
+              <p class="text-xs text-slate-500 mt-1">Puedes cambiar su disponibilidad.</p>
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                name="activo"
+                [(ngModel)]="activo"
+                class="w-4 h-4 accent-blue-600"
+              />
+              <span class="text-sm font-medium text-slate-700">
+                {{ activo ? 'Activa' : 'Inactiva' }}
+              </span>
+            </label>
+          </div>
+        }
+
+        <!-- Botones -->
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+          <button
+            type="button"
+            (click)="cerrarModal()"
+            [disabled]="guardando"
+            class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium transition disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="guardando"
+            class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            @if (guardando) {
+              <span class="flex items-center gap-2">
+                <span
+                  class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"
+                ></span>
+                Guardando...
+              </span>
+            } @else {
+              {{ categoriaEditando ? 'Guardar cambios' : 'Registrar categoría' }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ====================================== -->
+<!-- MODAL DE CONFIRMACIÓN                  -->
+<!-- ====================================== -->
+
+@if (mostrarConfirmacionEstado && categoriaPendiente) {
+  <div
+    class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+    (click)="cancelarConfirmacionEstado()"
+  >
+    <div
+      class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-7 animate-[modalEntrada_0.2s_ease-out]"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Icono -->
+      <div
+        class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
+        [class.bg-red-100]="categoriaPendiente.activo"
+        [class.text-red-600]="categoriaPendiente.activo"
+        [class.bg-green-100]="!categoriaPendiente.activo"
+        [class.text-green-600]="!categoriaPendiente.activo"
+      >
+        @if (categoriaPendiente.activo) {
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 9v4m0 4h.01M10.29 3.86l-8.1 14.02A2 2 0 004 21h16a2 2 0 001.73-3.12l-8.1-14.02a2 2 0 00-3.46 0z"
+            />
+          </svg>
+        } @else {
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        }
+      </div>
+
+      <!-- Mensaje -->
+      <h2 class="text-xl font-bold text-slate-800 text-center">
+        {{ categoriaPendiente.activo ? '¿Desactivar categoría?' : '¿Activar categoría?' }}
+      </h2>
+
+      <p class="text-sm text-slate-500 text-center mt-3 leading-relaxed">
+        ¿Estás seguro de que deseas
+        <strong class="text-slate-700">
+          {{ categoriaPendiente.activo ? 'desactivar' : 'activar' }}
+        </strong>
+        la categoría
+        <strong class="text-slate-800"> "{{ categoriaPendiente.nombre }}" </strong>?
+      </p>
+
+      <div
+        class="mt-4 rounded-lg p-3 text-xs leading-relaxed"
+        [class.bg-red-50]="categoriaPendiente.activo"
+        [class.text-red-700]="categoriaPendiente.activo"
+        [class.bg-green-50]="!categoriaPendiente.activo"
+        [class.text-green-700]="!categoriaPendiente.activo"
+      >
+        @if (categoriaPendiente.activo) {
+          La categoría dejará de estar disponible para nuevos productos. Sus registros se
+          conservarán.
+        } @else {
+          La categoría volverá a estar disponible para utilizarse.
+        }
+      </div>
+
+      <!-- Acciones -->
+      <div class="flex gap-3 mt-7">
+        <button
+          type="button"
+          (click)="cancelarConfirmacionEstado()"
+          [disabled]="procesandoEstado"
+          class="flex-1 px-4 py-3 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold transition disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          (click)="confirmarCambioEstado()"
+          [disabled]="procesandoEstado"
+          [class.bg-red-600]="categoriaPendiente.activo"
+          [class.hover:bg-red-700]="categoriaPendiente.activo"
+          [class.bg-green-600]="!categoriaPendiente.activo"
+          [class.hover:bg-green-700]="!categoriaPendiente.activo"
+          class="flex-1 px-4 py-3 rounded-lg text-white font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          @if (procesandoEstado) {
+            Procesando...
+          } @else {
+            {{ categoriaPendiente.activo ? 'Sí, desactivar' : 'Sí, activar' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ====================================== -->
+<!-- NOTIFICACIÓN TOAST                     -->
+<!-- ====================================== -->
+
+@if (toastVisible) {
+  <div
+    class="fixed top-5 right-5 z-[100] w-[calc(100%-2.5rem)] sm:w-[400px] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden animate-[toastEntrada_0.3s_ease-out]"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="flex items-start gap-3 p-4">
+      <!-- Icono -->
+      <div
+        class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+        [class.bg-green-100]="toastTipo === 'success'"
+        [class.text-green-600]="toastTipo === 'success'"
+        [class.bg-red-100]="toastTipo === 'error'"
+        [class.text-red-600]="toastTipo === 'error'"
+      >
+        @if (toastTipo === 'success') {
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        } @else {
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        }
+      </div>
+
+      <!-- Texto -->
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-sm text-slate-800">
+          {{ toastTipo === 'success' ? 'Operación exitosa' : 'Ha ocurrido un error' }}
+        </p>
+
+        <p class="text-sm text-slate-500 mt-1">
+          {{ toastMensaje }}
+        </p>
+      </div>
+
+      <!-- Cerrar -->
+      <button
+        type="button"
+        (click)="cerrarToast()"
+        class="text-slate-400 hover:text-slate-700 text-xl transition"
+        aria-label="Cerrar notificación"
+      >
+        &times;
+      </button>
+    </div>
+
+    <!-- Barra de tiempo -->
+    <div
+      class="h-1 animate-[toastProgreso_3.5s_linear_forwards]"
+      [class.bg-green-500]="toastTipo === 'success'"
+      [class.bg-red-500]="toastTipo === 'error'"
+    ></div>
+  </div>
+}
+
+<!-- Animaciones Tailwind -->
+<style>
+  @keyframes modalEntrada {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes toastEntrada {
+    from {
+      opacity: 0;
+      transform: translateX(25px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes toastProgreso {
+    from {
+      width: 100%;
+    }
+    to {
+      width: 0%;
+    }
+  }
+</style>

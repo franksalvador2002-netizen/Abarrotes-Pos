@@ -1,0 +1,577 @@
+<div class="space-y-6">
+  <!-- ENCABEZADO -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Clientes</h1>
+      <p class="text-gray-500">Administra tu base de clientes</p>
+    </div>
+
+    <button
+      type="button"
+      (click)="abrirModal()"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium flex items-center gap-2 transition"
+    >
+      + Nuevo Cliente
+    </button>
+  </div>
+
+  <!-- TARJETAS RESUMEN -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="bg-white rounded-xl border border-gray-100 p-5">
+      <p class="text-sm text-gray-500">Total clientes</p>
+      <p class="text-2xl font-bold text-gray-800 mt-1">
+        {{ clientes.length }}
+      </p>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-100 p-5">
+      <p class="text-sm text-gray-500">Clientes activos</p>
+      <p class="text-2xl font-bold text-green-600 mt-1">
+        {{ clientesActivos }}
+      </p>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-100 p-5">
+      <p class="text-sm text-gray-500">Total comprado</p>
+      <p class="text-2xl font-bold text-blue-600 mt-1">S/ {{ totalComprado | number: '1.2-2' }}</p>
+    </div>
+  </div>
+
+  <!-- FILTROS -->
+  <div class="bg-white rounded-xl border border-gray-100 p-4 flex flex-wrap gap-4 items-center">
+    <div class="relative flex-1 min-w-[250px]">
+      <input
+        type="text"
+        [(ngModel)]="busqueda"
+        (input)="filtrar()"
+        placeholder="Buscar por nombre, DNI o teléfono..."
+        class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+
+      <span class="absolute left-3 top-2.5 text-gray-400"> 🔍 </span>
+    </div>
+
+    <select
+      [(ngModel)]="filtroEstado"
+      (change)="filtrar()"
+      class="border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+    >
+      <option value="todos">Todos</option>
+      <option value="activo">Activos</option>
+      <option value="inactivo">Inactivos</option>
+    </select>
+  </div>
+
+  <!-- TABLA DE CLIENTES -->
+  <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+    <!-- CARGANDO -->
+    @if (loading) {
+      <div class="text-center py-10 text-gray-500">
+        <p class="text-3xl mb-3">⏳</p>
+        <p>Cargando clientes...</p>
+      </div>
+    }
+
+    <!-- ERROR DE CARGA -->
+    @if (!loading && error && !mostrarModal) {
+      <div class="text-center py-10 text-red-600">
+        <p class="text-3xl mb-3">⚠️</p>
+        <p>{{ error }}</p>
+
+        <button
+          type="button"
+          (click)="cargarClientes()"
+          class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+
+    <!-- CONTENIDO DE LA TABLA -->
+    @if (!loading && !error) {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 border-b border-gray-100">
+            <tr class="text-left text-gray-500">
+              <th class="px-6 py-4 font-medium">Cliente</th>
+              <th class="px-6 py-4 font-medium">Documento</th>
+              <th class="px-6 py-4 font-medium">Teléfono</th>
+              <th class="px-6 py-4 font-medium">Email</th>
+              <th class="px-6 py-4 font-medium">Total comprado</th>
+              <th class="px-6 py-4 font-medium">Estado</th>
+              <th class="px-6 py-4 font-medium text-right">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (cliente of clientesFiltrados; track cliente.id) {
+              <tr class="border-b border-gray-50 hover:bg-gray-50 transition">
+                <!-- CLIENTE -->
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm"
+                    >
+                      {{ cliente.nombre.charAt(0) }}{{ cliente.apellido.charAt(0) }}
+                    </div>
+
+                    <div>
+                      <p class="font-medium text-gray-800">
+                        {{ cliente.nombre }} {{ cliente.apellido }}
+                      </p>
+
+                      <p class="text-xs text-gray-500">
+                        Cliente desde {{ cliente.fechaRegistro | date: 'MMM yyyy' }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- DOCUMENTO -->
+                <td class="px-6 py-4 text-gray-600">
+                  <span class="text-xs text-gray-400">
+                    {{ cliente.tipoDoc }}
+                  </span>
+                  {{ cliente.documento }}
+                </td>
+
+                <!-- TELÉFONO -->
+                <td class="px-6 py-4 text-gray-600">
+                  {{ cliente.telefono || '—' }}
+                </td>
+
+                <!-- EMAIL -->
+                <td class="px-6 py-4 text-gray-600">
+                  {{ cliente.email || '—' }}
+                </td>
+
+                <!-- TOTAL COMPRADO -->
+                <td class="px-6 py-4 font-medium text-gray-800">
+                  S/ {{ cliente.totalComprado | number: '1.2-2' }}
+                </td>
+
+                <!-- ESTADO -->
+                <td class="px-6 py-4">
+                  @if (cliente.activo) {
+                    <span class="bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full">
+                      Activo
+                    </span>
+                  } @else {
+                    <span class="bg-gray-100 text-gray-600 text-xs px-2.5 py-1 rounded-full">
+                      Inactivo
+                    </span>
+                  }
+                </td>
+
+                <!-- ACCIONES -->
+                <td class="px-6 py-4 text-right">
+                  <div class="flex items-center justify-end gap-2">
+                    <!-- EDITAR -->
+                    <button
+                      type="button"
+                      (click)="editarCliente(cliente)"
+                      class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                      title="Editar cliente"
+                    >
+                      ✏️
+                    </button>
+
+                    <!-- ACTIVAR / DESACTIVAR -->
+                    <button
+                      type="button"
+                      (click)="abrirConfirmacionEstado(cliente)"
+                      [class.text-red-600]="cliente.activo"
+                      [class.hover:bg-red-50]="cliente.activo"
+                      [class.text-green-600]="!cliente.activo"
+                      [class.hover:bg-green-50]="!cliente.activo"
+                      class="p-2 rounded-lg transition"
+                      [title]="cliente.activo ? 'Desactivar cliente' : 'Activar cliente'"
+                    >
+                      {{ cliente.activo ? '🚫' : '✅' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- SIN RESULTADOS -->
+      @if (clientesFiltrados.length === 0) {
+        <div class="text-center py-16 text-gray-400">
+          <p class="text-4xl mb-3">👥</p>
+          <p>No se encontraron clientes</p>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL CREAR / EDITAR CLIENTE                       -->
+<!-- ================================================= -->
+
+@if (mostrarModal) {
+  <div
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+    (click)="cerrarModal()"
+  >
+    <div
+      class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- ENCABEZADO -->
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-gray-800">
+            {{ clienteEditando ? 'Editar cliente' : 'Nuevo cliente' }}
+          </h3>
+
+          <p class="text-sm text-gray-500 mt-1">Completa la información del cliente.</p>
+        </div>
+
+        <button
+          type="button"
+          (click)="cerrarModal()"
+          [disabled]="guardando"
+          class="w-9 h-9 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 text-xl transition disabled:opacity-50"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- FORMULARIO -->
+      <form (ngSubmit)="guardarCliente()" class="p-6 space-y-4">
+        <!-- MENSAJE DE ERROR -->
+        @if (error) {
+          <div
+            class="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm"
+          >
+            <span class="font-bold">!</span>
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <!-- NOMBRE Y APELLIDO -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Nombre <span class="text-red-500">*</span>
+            </label>
+
+            <input
+              type="text"
+              name="nombre"
+              [(ngModel)]="form.nombre"
+              maxlength="80"
+              required
+              placeholder="Juan"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Apellido <span class="text-red-500">*</span>
+            </label>
+
+            <input
+              type="text"
+              name="apellido"
+              [(ngModel)]="form.apellido"
+              maxlength="80"
+              required
+              placeholder="Pérez"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <!-- DOCUMENTO -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"> Tipo de documento </label>
+
+            <select
+              name="tipoDoc"
+              [(ngModel)]="form.tipoDoc"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="DNI">DNI</option>
+              <option value="CE">Carné de Extranjería</option>
+              <option value="RUC">RUC</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Número de documento <span class="text-red-500">*</span>
+            </label>
+
+            <input
+              type="text"
+              name="documento"
+              [(ngModel)]="form.documento"
+              required
+              placeholder="12345678"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <!-- TELÉFONO Y EMAIL -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"> Teléfono </label>
+
+            <input
+              type="text"
+              name="telefono"
+              [(ngModel)]="form.telefono"
+              placeholder="999 888 777"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"> Email (opcional) </label>
+
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="form.email"
+              placeholder="correo@ejemplo.com"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <!-- DIRECCIÓN -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"> Dirección (opcional) </label>
+
+          <input
+            type="text"
+            name="direccion"
+            [(ngModel)]="form.direccion"
+            placeholder="Av. Ejemplo 123"
+            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <!-- BOTONES -->
+        <div class="pt-4 border-t border-gray-100 flex justify-end gap-3">
+          <button
+            type="button"
+            (click)="cerrarModal()"
+            [disabled]="guardando"
+            class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium transition disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="guardando"
+            class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            @if (guardando) {
+              <span class="flex items-center gap-2">
+                <span
+                  class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"
+                ></span>
+                Guardando...
+              </span>
+            } @else {
+              {{ clienteEditando ? 'Guardar cambios' : 'Registrar cliente' }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ================================================= -->
+<!-- MODAL DE CONFIRMACIÓN ACTIVAR / DESACTIVAR         -->
+<!-- ================================================= -->
+
+@if (mostrarConfirmacionEstado && clientePendiente) {
+  <div
+    class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+    (click)="cancelarConfirmacionEstado()"
+  >
+    <div
+      class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-7"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- ICONO -->
+      <div
+        class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
+        [class.bg-red-100]="clientePendiente.activo"
+        [class.text-red-600]="clientePendiente.activo"
+        [class.bg-green-100]="!clientePendiente.activo"
+        [class.text-green-600]="!clientePendiente.activo"
+      >
+        @if (clientePendiente.activo) {
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 9v4m0 4h.01M10.29 3.86l-8.1 14.02A2 2 0 004 21h16a2 2 0 001.73-3.12l-8.1-14.02a2 2 0 00-3.46 0z"
+            />
+          </svg>
+        } @else {
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        }
+      </div>
+
+      <!-- TÍTULO -->
+      <h2 class="text-xl font-bold text-slate-800 text-center">
+        {{ clientePendiente.activo ? '¿Desactivar cliente?' : '¿Activar cliente?' }}
+      </h2>
+
+      <!-- DESCRIPCIÓN -->
+      <p class="text-sm text-slate-500 text-center mt-3 leading-relaxed">
+        ¿Estás seguro de que deseas
+        <strong class="text-slate-700">
+          {{ clientePendiente.activo ? 'desactivar' : 'activar' }}
+        </strong>
+        al cliente
+        <strong class="text-slate-800">
+          "{{ clientePendiente.nombre }} {{ clientePendiente.apellido }}" </strong
+        >?
+      </p>
+
+      <!-- INFORMACIÓN -->
+      <div
+        class="mt-4 rounded-lg p-3 text-xs leading-relaxed"
+        [class.bg-red-50]="clientePendiente.activo"
+        [class.text-red-700]="clientePendiente.activo"
+        [class.bg-green-50]="!clientePendiente.activo"
+        [class.text-green-700]="!clientePendiente.activo"
+      >
+        @if (clientePendiente.activo) {
+          El cliente quedará inactivo. Sus datos e historial de compras se conservarán.
+        } @else {
+          El cliente volverá a estar activo en el sistema.
+        }
+      </div>
+
+      <!-- BOTONES -->
+      <div class="flex gap-3 mt-7">
+        <button
+          type="button"
+          (click)="cancelarConfirmacionEstado()"
+          [disabled]="procesandoEstado"
+          class="flex-1 px-4 py-3 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold transition disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          (click)="confirmarCambioEstado()"
+          [disabled]="procesandoEstado"
+          [class.bg-red-600]="clientePendiente.activo"
+          [class.hover:bg-red-700]="clientePendiente.activo"
+          [class.bg-green-600]="!clientePendiente.activo"
+          [class.hover:bg-green-700]="!clientePendiente.activo"
+          class="flex-1 px-4 py-3 rounded-lg text-white font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          @if (procesandoEstado) {
+            <span class="flex items-center justify-center gap-2">
+              <span
+                class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"
+              ></span>
+              Procesando...
+            </span>
+          } @else {
+            {{ clientePendiente.activo ? 'Sí, desactivar' : 'Sí, activar' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ================================================= -->
+<!-- NOTIFICACIÓN TOAST                                -->
+<!-- ================================================= -->
+
+@if (toastVisible) {
+  <div
+    class="fixed top-5 right-5 z-[100] w-[calc(100%-2.5rem)] sm:w-[400px] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="flex items-start gap-3 p-4">
+      <!-- ICONO -->
+      <div
+        class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+        [class.bg-green-100]="toastTipo === 'success'"
+        [class.text-green-600]="toastTipo === 'success'"
+        [class.bg-red-100]="toastTipo === 'error'"
+        [class.text-red-600]="toastTipo === 'error'"
+      >
+        @if (toastTipo === 'success') {
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        } @else {
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 9v4m0 4h.01M10.29 3.86l-8.1 14.02A2 2 0 004 21h16a2 2 0 001.73-3.12l-8.1-14.02a2 2 0 00-3.46 0z"
+            />
+          </svg>
+        }
+      </div>
+
+      <!-- MENSAJE -->
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-sm text-slate-800">
+          {{ toastTipo === 'success' ? 'Operación exitosa' : 'Ha ocurrido un error' }}
+        </p>
+
+        <p class="text-sm text-slate-500 mt-1">
+          {{ toastMensaje }}
+        </p>
+      </div>
+
+      <!-- CERRAR -->
+      <button
+        type="button"
+        (click)="cerrarToast()"
+        class="text-slate-400 hover:text-slate-700 text-xl transition"
+        aria-label="Cerrar notificación"
+      >
+        &times;
+      </button>
+    </div>
+
+    <!-- BARRA INFERIOR -->
+    <div
+      class="h-1"
+      [class.bg-green-500]="toastTipo === 'success'"
+      [class.bg-red-500]="toastTipo === 'error'"
+    ></div>
+  </div>
+}

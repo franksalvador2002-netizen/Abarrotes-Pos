@@ -1,0 +1,454 @@
+<!-- NOTIFICACIÓN TOAST -->
+@if (toastVisible) {
+  <div
+    class="fixed top-5 right-5 z-[100] w-full max-w-md animate-in slide-in-from-top-2 duration-300"
+  >
+    <div
+      class="flex items-start gap-3 rounded-xl border p-4 shadow-2xl"
+      [class]="toastTipo === 'success' ? 'bg-white border-green-200' : 'bg-white border-red-200'"
+    >
+      <div
+        class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-lg"
+        [class]="
+          toastTipo === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+        "
+      >
+        {{ toastTipo === 'success' ? '✓' : '!' }}
+      </div>
+
+      <div class="flex-1">
+        <p
+          class="font-semibold text-sm"
+          [class]="toastTipo === 'success' ? 'text-green-800' : 'text-red-800'"
+        >
+          {{ toastTipo === 'success' ? 'Operación exitosa' : 'No se pudo completar' }}
+        </p>
+        <p class="text-sm text-gray-600 mt-1">{{ toastMensaje }}</p>
+      </div>
+
+      <button
+        type="button"
+        (click)="cerrarToast()"
+        class="text-gray-400 hover:text-gray-700 text-xl leading-none"
+        aria-label="Cerrar notificación"
+      >
+        ×
+      </button>
+    </div>
+  </div>
+}
+
+<div class="min-h-[calc(100vh-7rem)] flex flex-col lg:flex-row gap-6">
+  <!-- COLUMNA IZQUIERDA: PRODUCTOS -->
+  <div
+    class="flex-1 min-w-0 flex flex-col bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+  >
+    <!-- BUSCADOR -->
+    <div class="p-4 border-b border-gray-100">
+      <div class="relative">
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          (input)="filtrarProductos()"
+          placeholder="Buscar producto por nombre o código..."
+          class="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <span class="absolute left-4 top-3.5 text-gray-400">🔍</span>
+      </div>
+    </div>
+
+    <!-- CARGANDO PRODUCTOS -->
+    @if (cargando) {
+      <div class="p-4 text-center text-blue-600">
+        <span class="animate-spin inline-block mr-2">⏳</span>
+        Cargando productos...
+      </div>
+    }
+
+    <!-- ERROR -->
+    @if (error) {
+      <div class="mx-4 mt-3 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+        {{ error }}
+        <button (click)="cargarProductos()" class="ml-2 font-semibold underline">Reintentar</button>
+      </div>
+    }
+
+    <!-- CATEGORÍAS -->
+    <div class="px-4 py-3 border-b border-gray-100 flex gap-2 overflow-x-auto">
+      @for (cat of categorias; track cat) {
+        <button
+          (click)="filtrarCategoria(cat)"
+          [class]="categoriaActiva === cat ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'"
+          class="px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    <!-- LISTADO DE PRODUCTOS -->
+    <div class="flex-1 overflow-y-auto p-4">
+      @if (!cargando && productosFiltrados.length > 0) {
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+          @for (producto of productosFiltrados; track producto.id) {
+            <button
+              type="button"
+              (click)="agregarAlCarrito(producto)"
+              [disabled]="producto.stock <= 0 || procesandoVenta"
+              class="bg-gray-50 hover:bg-blue-50 border border-gray-200 hover:border-blue-300 rounded-xl p-4 text-left transition group disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <div class="text-3xl mb-2">
+                {{ producto.emoji || '📦' }}
+              </div>
+
+              <p class="font-medium text-gray-800 text-sm leading-tight group-hover:text-blue-700">
+                {{ producto.nombre }}
+              </p>
+
+              <p class="text-xs text-gray-500 mt-1">Código: {{ producto.codigo }}</p>
+
+              <p class="text-xs text-gray-500 mt-1">Stock: {{ producto.stock }}</p>
+
+              <p class="font-bold text-blue-600 mt-2">
+                S/ {{ producto.precioVenta | number: '1.2-2' }}
+              </p>
+
+              @if (producto.stock <= 0) {
+                <span class="text-xs text-red-600 font-semibold"> Sin stock </span>
+              }
+            </button>
+          }
+        </div>
+      }
+
+      @if (!cargando && productosFiltrados.length === 0) {
+        <div class="text-center py-16 text-gray-400">
+          <p class="text-4xl mb-3">🔍</p>
+          <p>No se encontraron productos</p>
+          <p class="text-xs mt-2">Intenta buscar otro producto.</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- COLUMNA DERECHA: CARRITO -->
+  <div
+    class="w-full lg:w-96 shrink-0 flex flex-col bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+  >
+    <!-- ENCABEZADO -->
+    <div class="p-4 border-b border-gray-100 bg-slate-900 text-white">
+      <h2 class="font-semibold text-lg">🛒 Carrito de venta</h2>
+      <p class="text-sm text-slate-300">{{ carrito.length }} producto(s)</p>
+    </div>
+
+    <!-- SELECCIÓN DEL CLIENTE -->
+    <div class="p-4 border-b border-gray-100">
+      <label class="block text-sm font-semibold text-gray-700 mb-2">
+        👤 Cliente de la venta <span class="text-red-500">*</span>
+      </label>
+
+      <select
+        [(ngModel)]="clienteSeleccionadoId"
+        [disabled]="cargandoClientes || procesandoVenta"
+        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      >
+        <option [ngValue]="null">Selecciona un cliente</option>
+
+        @for (cliente of clientes; track cliente.id) {
+          <option [ngValue]="cliente.id">
+            {{ cliente.nombre }} {{ cliente.apellido }} - {{ cliente.documento }}
+          </option>
+        }
+      </select>
+
+      @if (cargandoClientes) {
+        <p class="text-xs text-blue-600 mt-2">⏳ Cargando clientes...</p>
+      }
+
+      @if (!cargandoClientes && clientes.length === 0) {
+        <p class="text-xs text-red-500 mt-2">
+          No hay clientes activos disponibles. Registra o activa un cliente para continuar.
+        </p>
+      }
+
+      @if (!cargandoClientes && clientes.length > 0 && !clienteSeleccionadoId) {
+        <p class="text-xs text-amber-600 mt-2">
+          Debes seleccionar un cliente para registrar la venta.
+        </p>
+      }
+
+      @if (clienteSeleccionado) {
+        <p class="text-xs text-green-600 mt-2">
+          ✓ Cliente seleccionado: {{ clienteSeleccionado.nombre }}
+          {{ clienteSeleccionado.apellido }}
+        </p>
+      }
+    </div>
+
+    <!-- PRODUCTOS DEL CARRITO -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-3">
+      @if (carrito.length === 0) {
+        <div class="text-center py-12 text-gray-400">
+          <p class="text-4xl mb-3">🛒</p>
+          <p class="text-sm">El carrito está vacío</p>
+          <p class="text-xs mt-1">Selecciona productos para agregar</p>
+        </div>
+      }
+
+      @for (item of carrito; track item.producto.id) {
+        <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
+          <div class="text-2xl">
+            {{ item.producto.emoji || '📦' }}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-sm text-gray-800 truncate">
+              {{ item.producto.nombre }}
+            </p>
+            <p class="text-xs text-gray-500">
+              S/ {{ item.producto.precioVenta | number: '1.2-2' }} c/u
+            </p>
+            <p class="text-xs text-gray-400">Stock: {{ item.producto.stock }}</p>
+          </div>
+
+          <!-- CANTIDAD -->
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="cambiarCantidad(item, -1)"
+              [disabled]="procesandoVenta"
+              class="w-7 h-7 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-sm font-bold disabled:opacity-40"
+            >
+              −
+            </button>
+
+            <span class="w-6 text-center font-semibold text-sm">
+              {{ item.cantidad }}
+            </span>
+
+            <button
+              type="button"
+              (click)="cambiarCantidad(item, 1)"
+              [disabled]="procesandoVenta || item.cantidad >= item.producto.stock"
+              class="w-7 h-7 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-700 flex items-center justify-center text-sm font-bold disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
+
+          <!-- SUBTOTAL -->
+          <div class="text-right min-w-[65px]">
+            <p class="font-semibold text-sm">
+              S/ {{ item.producto.precioVenta * item.cantidad | number: '1.2-2' }}
+            </p>
+
+            <button
+              type="button"
+              (click)="eliminarDelCarrito(item)"
+              [disabled]="procesandoVenta"
+              class="text-xs text-red-500 hover:underline disabled:opacity-40"
+            >
+              Quitar
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- TOTALES Y PAGO -->
+    <div class="border-t border-gray-200 p-4 space-y-3 bg-gray-50">
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-600">Subtotal</span>
+        <span class="font-medium"> S/ {{ subtotal | number: '1.2-2' }} </span>
+      </div>
+
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-600">IGV (18%)</span>
+        <span class="font-medium"> S/ {{ igv | number: '1.2-2' }} </span>
+      </div>
+
+      <div class="flex justify-between text-lg font-bold border-t border-gray-200 pt-3">
+        <span>Total</span>
+        <span class="text-blue-600"> S/ {{ total | number: '1.2-2' }} </span>
+      </div>
+
+      <!-- MÉTODO DE PAGO -->
+      <div class="pt-2">
+        <p class="text-xs text-gray-500 mb-2">Método de pago</p>
+
+        <div class="grid grid-cols-4 gap-2">
+          @for (metodo of metodosPago; track metodo) {
+            <button
+              type="button"
+              (click)="metodoPago = metodo"
+              [disabled]="procesandoVenta"
+              [class]="
+                metodoPago === metodo
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-white text-gray-700 border-gray-300'
+              "
+              class="py-2 rounded-lg border text-xs font-medium transition disabled:opacity-40"
+            >
+              {{ metodo }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- BOTONES -->
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button
+          type="button"
+          (click)="limpiarCarrito()"
+          [disabled]="carrito.length === 0 || procesandoVenta"
+          class="py-3 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 disabled:opacity-40 transition"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          (click)="cobrar()"
+          [disabled]="carrito.length === 0 || procesandoVenta || cargandoClientes"
+          class="py-3 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold disabled:opacity-40 transition"
+        >
+          @if (procesandoVenta) {
+            ⏳ Registrando...
+          } @else {
+            Cobrar S/ {{ total | number: '1.2-2' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE CONFIRMACIÓN DE VENTA -->
+@if (mostrarConfirmacionVenta) {
+  <div
+    class="fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+    (click)="cancelarConfirmacionVenta()"
+  >
+    <div
+      class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- ENCABEZADO -->
+      <div class="bg-slate-900 px-6 py-5 text-white">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-slate-300">Confirmación de operación</p>
+            <h2 class="text-xl font-bold mt-1">¿Registrar esta venta?</h2>
+          </div>
+
+          <div class="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-2xl">
+            🛒
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENIDO -->
+      <div class="p-6 space-y-5">
+        <p class="text-sm text-gray-600">
+          Verifica los datos de la operación antes de continuar. Una vez registrada, se actualizará
+          el stock de los productos.
+        </p>
+
+        <!-- CLIENTE -->
+        <div class="bg-blue-50 border border-blue-100 rounded-xl p-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-blue-600 mb-1">Cliente</p>
+
+          @if (clienteSeleccionado) {
+            <p class="font-semibold text-gray-800">
+              {{ clienteSeleccionado.nombre }}
+              {{ clienteSeleccionado.apellido }}
+            </p>
+            <p class="text-sm text-gray-500">Documento: {{ clienteSeleccionado.documento }}</p>
+          }
+        </div>
+
+        <!-- PRODUCTOS -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-semibold text-gray-800">Productos de la venta</h3>
+            <span class="text-xs text-gray-500"> {{ carrito.length }} producto(s) </span>
+          </div>
+
+          <div
+            class="max-h-40 overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-100"
+          >
+            @for (item of carrito; track item.producto.id) {
+              <div class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-gray-800 truncate">
+                    {{ item.producto.nombre }}
+                  </p>
+                  <p class="text-xs text-gray-500">
+                    {{ item.cantidad }} × S/
+                    {{ item.producto.precioVenta | number: '1.2-2' }}
+                  </p>
+                </div>
+
+                <p class="text-sm font-semibold text-gray-800 whitespace-nowrap">
+                  S/
+                  {{ item.producto.precioVenta * item.cantidad | number: '1.2-2' }}
+                </p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- MÉTODO DE PAGO Y TOTAL -->
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-gray-500">Método de pago</span>
+          <span class="font-semibold text-gray-800">{{ metodoPago }}</span>
+        </div>
+
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2">
+          <div class="flex justify-between text-sm text-gray-600">
+            <span>Subtotal</span>
+            <span>S/ {{ subtotal | number: '1.2-2' }}</span>
+          </div>
+
+          <div class="flex justify-between text-sm text-gray-600">
+            <span>IGV (18%)</span>
+            <span>S/ {{ igv | number: '1.2-2' }}</span>
+          </div>
+
+          <div class="border-t border-gray-200 pt-3 mt-2 flex justify-between items-center">
+            <span class="font-semibold text-gray-800">Total a pagar</span>
+            <span class="text-2xl font-bold text-blue-600"> S/ {{ total | number: '1.2-2' }} </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTONES -->
+      <div
+        class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row justify-end gap-3"
+      >
+        <button
+          type="button"
+          (click)="cancelarConfirmacionVenta()"
+          [disabled]="procesandoVenta"
+          class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 transition disabled:opacity-50"
+        >
+          Volver
+        </button>
+
+        <button
+          type="button"
+          (click)="confirmarVenta()"
+          [disabled]="procesandoVenta"
+          class="px-5 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold transition disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          @if (procesandoVenta) {
+            <span class="animate-spin">⏳</span>
+            Registrando venta...
+          } @else {
+            ✓ Confirmar venta
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
